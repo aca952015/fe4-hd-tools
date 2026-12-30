@@ -1,4 +1,4 @@
-"""Stage the battle tools in an isolated Godot project or run the 48 controls."""
+"""Stage an isolated Godot project or check camera controls and the viewer."""
 import argparse
 from pathlib import Path
 import shutil
@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
 CONTROL = "res://tests/test_camera_matrix.gd"
+VIEWER = "res://tools/battle/verify_viewer.gd"
 
 
 def prepare(game, destination):
@@ -56,14 +57,15 @@ def check(game, engine):
     with TemporaryDirectory() as temp:
         project = Path(temp)/"battle"
         prepare(game, project)
-        run = subprocess.run([engine, "--headless", "--path", str(project),
-                              "--script", CONTROL, "--", "--controls"],
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        print(run.stdout, end="")
-        if run.returncode or "ERROR:" in run.stdout or not any(
-                line.startswith("CAMERA_CONTROLS conditions=48 ") and line.endswith(" failures=0")
-                for line in run.stdout.splitlines()):
-            raise RuntimeError("Battle camera controls did not pass.")
+        base = [engine, "--headless", "--path", str(project), "--quit-after", "120", "--script"]
+        for args, prefix in (([CONTROL, "--", "--controls"], "CAMERA_CONTROLS conditions=48 "),
+                             ([VIEWER], "VIEWER_REPLAYS 56 22442 ")):
+            run = subprocess.run(base + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            print(run.stdout, end="")
+            rows = [line for line in run.stdout.splitlines() if line.startswith(prefix)]
+            if (run.returncode or "ERROR:" in run.stdout or len(rows) != 1
+                    or (args[0] == CONTROL and not rows[0].endswith(" failures=0"))):
+                raise RuntimeError(f"Battle check failed: {args[0]}")
 
 
 def main():
@@ -71,7 +73,7 @@ def main():
     parser.add_argument("--game", type=Path, default=ROOT.parent/"fe4-hd",
                         help="compatible core project (default: sibling fe4-hd)")
     commands = parser.add_subparsers(dest="command", required=True)
-    test = commands.add_parser("check", help="run the 48 controls in a temporary project")
+    test = commands.add_parser("check", help="check 48 controls and 56 viewer replays")
     test.add_argument("--godot", default="godot")
     stage = commands.add_parser("prepare", help="create a project for building and previewing")
     stage.add_argument("destination", type=Path)

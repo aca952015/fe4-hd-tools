@@ -2,16 +2,39 @@
 
 | 用途 | 从仓库根目录运行 | 说明 |
 | --- | --- | --- |
+| 肖像图集 | `python3 portraits.py check` | [核对头像、立绘、出场编号和发布包](#肖像图集) |
 | 成长率 | `python3 growth.py check` | [个人成长、圣血、换代与全部升级抽数](tools/growth/README.md) |
 | 难度模拟 | `python3 balance.py check` | [序章与第一章通关对照、站位策略、逐局重放](tools/balance/README.md) |
 | 序章地图演出 | `python3 field.py check` | [艾婷被掳、两批援军、敌我回血预览及原版重新采集](tools/field/README.md) |
 | 战斗镜头 | `python3 battle.py check` | [48 场战斗、资源构建与独立查看器](#战斗工具) |
 
-四项快速检查均使用同级目录的 `fe4-hd`，难度模拟需要包含 `validation/extended/rev3` 的版本，无需本地 ROM。仅测试工具本身可运行 `python3 -m unittest -v test_balance test_field test_battle test_growth`。
+五项检查默认使用同级目录的 `fe4-hd`，难度模拟需要包含 `validation/extended/rev3` 的版本，无需本地 ROM。仅测试工具本身可运行 `python3 -m unittest -v test_balance test_field test_battle test_growth test_portraits`。
+
+## 肖像图集
+
+使用 Python 3.9 或更高版本和 Godot 4.8，配套游戏版本为 [ccacca3](https://github.com/aca952015/fe4-hd/commit/ccacca35e7acc211b750f7b5f21bc44a80933e8b) 或更新的兼容版本。
+
+```sh
+python3 portraits.py check
+python3 portraits.py --game ../fe4-hd check --pack /path/to/fe4-hd.zip --pack /path/to/fe4-hd.pck
+```
+
+[检查脚本](tools/portraits/check.gd)直接读取游戏加载的纹理，核对尺寸、透明区域、重复图、重复出场编号、单位和对白对应关系。角色有独立图时，回退到通用兵种会报错。旁白和塔中之声无需肖像。检查只比较数据和像素，画风、构图和人物相貌仍需看图确认。
+
+`--pack` 可重复指定已构建的游戏发布包。每个包在空目录下独立启动，校验值必须与工程一致。Godot 不在 PATH 中时可在 `check` 后加 `--godot /path/to/godot`。工具只打印结果，保留原工程和存档。
+
+| 输出项 | ccacca3 的值 | 含义 |
+| --- | ---: | --- |
+| `main` | 688 | 正传 344 套独立头像和半身像 |
+| `side` | 48 | 外传 24 套独立头像和半身像 |
+| `aliases` | 58 | 29 个重复出场编号复用的头像和半身像 |
+| `actors` | 569 | 战役角色记录，含按职业选图的普通部队 |
+| `classes` | 73 | 职业和性别对应的选图规则 |
+| `speakers` | 198 | 191 个数字对白编号和 7 个城内接待编号 |
 
 ## 战斗工具
 
-用于原版战斗观测、人物和武器资源构建、镜头对照、逐帧导出及独立查看器打包。配套的[游戏分支](https://github.com/aca952015/fe4-hd/tree/feat/rom-battle-scene)提供 Godot 运行代码和美术资源。已验证的游戏版本为 [1df0cf7](https://github.com/aca952015/fe4-hd/commit/1df0cf7af60591ae93db98a8efc5371eea8bff6f)。
+用于原版战斗观测、人物和武器资源构建、镜头对照、逐帧导出及独立查看器打包。[游戏工程](https://github.com/aca952015/fe4-hd)提供 Godot 运行代码和美术资源。已验证 [1df0cf7](https://github.com/aca952015/fe4-hd/commit/1df0cf7af60591ae93db98a8efc5371eea8bff6f) 的旧图集和 [ccacca3](https://github.com/aca952015/fe4-hd/commit/ccacca35e7acc211b750f7b5f21bc44a80933e8b) 的重绘图集。
 
 ## 快速检查
 
@@ -21,7 +44,7 @@
 python3 battle.py check
 ```
 
-命令在临时工程中运行 **12 组、48 场关键镜头对照**，完成后自动清理。无需 ROM、模拟器或额外 Python 包。游戏在其他位置时，用 `python3 battle.py --game /path/to/fe4-hd check`。Godot 不在 PATH 中时，在 `check` 后加 `--godot /path/to/godot`。
+命令在临时工程中运行 **12 组、48 场关键镜头对照**，再用查看器检查 28 场回放和镜像，共 22,442 帧。完成后自动清理。无需 ROM、模拟器或额外 Python 包。游戏在其他位置时，用 `python3 battle.py --game /path/to/fe4-hd check`。Godot 不在 PATH 中时，在 `check` 后加 `--godot /path/to/godot`。
 
 | 关键对照 | 场次 | 检查内容 |
 | --- | ---: | --- |

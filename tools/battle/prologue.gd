@@ -236,13 +236,17 @@ static func sequence(row: Dictionary, mirror := false, ground := Vector2i(-1,-1)
 
 func _load_art() -> bool:
 	var people = JSON.parse_string(FileAccess.get_file_as_string(Art.PORTRAITS))
-	var profiles = JSON.parse_string(FileAccess.get_file_as_string(PORTRAITS))
 	var icons = JSON.parse_string(FileAccess.get_file_as_string(Art.ICONS))
 	var strips = JSON.parse_string(FileAccess.get_file_as_string(EFFECTS))
-	if not profiles is Dictionary or not people is Dictionary or not icons is Dictionary or not strips is Dictionary:
+	if not people is Dictionary or not icons is Dictionary or not strips is Dictionary:
 		return false
-	# Match the campaign's atlas-specific highlights on Patty and Alec.
-	art.white_backing = profiles.get("whiteBacking",{})
+	# Older releases restore highlights from a separate mask. Redrawn
+	# sheets carry the highlights in their own alpha channel.
+	if "white_backing" in art and FileAccess.file_exists(PORTRAITS):
+		var profiles = JSON.parse_string(FileAccess.get_file_as_string(PORTRAITS))
+		if not profiles is Dictionary:
+			return false
+		art.set("white_backing",profiles.get("whiteBacking",{}))
 	for row: Dictionary in people.characters:
 		if not art._index(row.id+"/avatar",row.avatar,people.avatarSheets,Art.PORTRAITS):
 			return false

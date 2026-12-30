@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 import zlib
 
 import battle
@@ -52,6 +53,18 @@ class ProjectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "motion.bin"):
             battle.prepare(self.game, self.dest)
         self.assertFalse(self.dest.exists())
+
+    @patch("battle.subprocess.run")
+    def test_camera_success_cannot_mask_broken_viewer(self, run):
+        run.side_effect = [
+            battle.subprocess.CompletedProcess([], 0, "CAMERA_CONTROLS conditions=48 frames=15009 failures=0"),
+            battle.subprocess.CompletedProcess([], 0, "SCRIPT ERROR: invalid portrait\nVIEWER_REPLAYS 56 22442 digest"),
+        ]
+        with patch("builtins.print"), self.assertRaisesRegex(RuntimeError, "verify_viewer"):
+            battle.check(self.game, "custom-godot")
+        command = run.call_args_list[-1].args[0]
+        self.assertEqual(command[0], "custom-godot")
+        self.assertIn(battle.VIEWER, command)
 
     def test_reference(self):
         prefix = battle.ROOT/"validation/battle/camera_controls"

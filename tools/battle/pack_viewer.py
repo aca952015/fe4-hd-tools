@@ -156,7 +156,8 @@ def prologue_art(archive, compact=None):
                          if key.endswith("/avatar") and key.split("/")[0] in ids}
                 if cells:
                     backing[sheet] = dict(sha256=spec["sha256"], cells=cells)
-            archive.writestr(str(profiles), json.dumps({"whiteBacking": backing}))
+            if backing:
+                archive.writestr(str(profiles), json.dumps({"whiteBacking": backing}))
         files = []
         for row in rows:
             region = row.get("avatar", row)
@@ -229,7 +230,7 @@ def verify_replays(archive, folder):
 
     def measure(project):
         script = Path(__file__).resolve().with_name("verify_viewer.gd")
-        result = subprocess.run(["godot","--headless","--path",project,"--script",script],
+        result = subprocess.run(["godot","--headless","--path",project,"--quit-after","120","--script",script],
                                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         rows = [line for line in result.stdout.splitlines() if line.startswith("VIEWER_REPLAYS ")]
         if result.returncode or "ERROR:" in result.stdout or len(rows)!=1:
@@ -268,6 +269,10 @@ def main():
                for id in (0x3e90, 0x3e50, 0x3e24, 0x3e28, 0x3c26)]
     files += ["hd_data/audio/"+name for name in samples]
     files += ["src/campaign/"+key+".gd" for key in SCRIPTS]
+    # control_profile.gd preloads this only on builds with gamepad artwork.
+    gamepad = "src/campaign/xbox_icons.gd"
+    if (ROOT/gamepad).is_file():
+        files.append(gamepad)
     files += [str(file.relative_to(ROOT)) for file in sorted(BANK.glob("*.webp"))]
     with TemporaryDirectory() as temp:
         folder = Path(temp)
