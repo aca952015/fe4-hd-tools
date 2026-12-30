@@ -2,10 +2,11 @@
 
 | 用途 | 从仓库根目录运行 | 说明 |
 | --- | --- | --- |
+| 难度模拟 | `python3 balance.py check` | [序章与第一章通关对照、站位策略、逐局重放](tools/balance/README.md) |
 | 序章地图演出 | `python3 field.py check` | [艾婷被掳、两批援军、敌我回血预览及原版重新采集](tools/field/README.md) |
 | 战斗镜头 | `python3 battle.py check` | [48 场战斗、资源构建与独立查看器](#战斗工具) |
 
-两个快速检查均使用同级目录的 `fe4-hd`，无需本地 ROM。仅测试工具本身可运行 `python3 -m unittest -v test_field test_battle`。
+三项快速检查均使用同级目录的 `fe4-hd`，难度模拟需要包含 `validation/extended/rev3` 的版本，无需本地 ROM。仅测试工具本身可运行 `python3 -m unittest -v test_balance test_field test_battle`。
 
 ## 战斗工具
 
