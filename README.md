@@ -1,0 +1,114 @@
+# FE4-HD 战斗工具
+
+用于原版战斗观测、人物和武器资源构建、镜头对照、逐帧导出及独立查看器打包。配套的[游戏分支](https://github.com/aca952015/fe4-hd/tree/feat/rom-battle-scene)提供 Godot 运行代码和美术资源。已验证的游戏版本为 [1df0cf7](https://github.com/aca952015/fe4-hd/commit/1df0cf7af60591ae93db98a8efc5371eea8bff6f)。
+
+## 快速检查
+
+使用 Python 3.9 或更高版本和 Godot 4.8。将游戏工程 `fe4-hd` 和本仓库 `fe4-hd-tools` 放在同一父目录下。以下命令从本仓库根目录执行。
+
+```sh
+python3 battle.py check
+```
+
+命令在临时工程中运行 **12 组、48 场关键镜头对照**，完成后自动清理。无需 ROM、模拟器或额外 Python 包。游戏在其他位置时，用 `python3 battle.py --game /path/to/fe4-hd check`。Godot 不在 PATH 中时，在 `check` 后加 `--godot /path/to/godot`。
+
+| 关键对照 | 场次 | 检查内容 |
+| --- | ---: | --- |
+| 连击和收招 | 30 | 投斧接回、弓箭反击落空、法术收招、连续施法后近身反击、火焰之剑反击、连续回避。分别从左右起手，每一击后单独录制收尾 |
+| 反击条件 | 18 | 同人物、地形、首击结果下，比较装备射程不足、射程足够但未反击、实际反击。覆盖龙卷风、两个方向的强雷、投斧、大地之剑和雷电之剑 |
+
+[验证数据](validation/battle/camera_controls.json)和同名二进制文件保存输入、事件与轨迹摘要。比较 15,009 个原版指令帧上的角色横坐标、镜头、地形、出手和反应时点。HD 背景和特效保留项目画风，两场击败演出正常播放时会缩短退场。只检查工具的文件隔离和摘要完整性可运行 `python3 -m unittest -v test_battle`。
+
+## 创建工作副本
+
+```sh
+python3 battle.py prepare .work/battle
+godot --path .work/battle
+```
+
+[准备脚本](battle.py)把游戏资源、运行代码和验证资料复制到新目录，再加入本仓库的工具、测试和关键对照。工作副本使用独立的 Godot 项目名和存档目录。不会写回游戏工程。请预留约 500 MB 磁盘空间。更新游戏或工具后重新准备到新目录，已存在的目录会保留。
+
+查看器按 **L** 选场次，**空格** 暂停，**左右键** 逐帧，**M** 镜像，**V** 查看动作信息，**X** 切换倍速。**T** 查看 TS30 骑乘施法，**C** 查看步兵施法，**J** 查看魔法剑，**H** 查看远攻地形。
+
+### 导出真实渲染画面
+
+```sh
+godot --path .work/battle --resolution 1280x720 --fixed-fps 60 --audio-driver Dummy \
+  --script res://tools/battle/export_frames.gd -- 28 "$PWD/.work/frames" 34 423 784
+```
+
+[导出工具](tools/battle/export_frames.gd)需要图形显示。场次从 1 起算，帧号从 0 起算。输出到新的绝对路径目录，每张 PNG 对应一个实际渲染帧。`frames.json` 记录帧率、帧号和事件。省略帧号时导出事件帧和最后一帧，可加 `--mirror` 镜像，或加 `--fixed-camera` 查看两格固定镜头。仅在需要完整序列时使用 `--all`。
+
+### 打包独立查看器
+
+```sh
+python3 .work/battle/tools/battle/pack_viewer.py .work/viewer.zip --compact
+```
+
+使用新文件名。`--compact` 会解压生成的 ZIP，比较打包前后的 28 场回放及其镜像。解压后可直接用 Godot 4.8 导入。ZIP 含游戏画面和音效，请妥善保管。
+
+## 重新观测和构建
+
+以下步骤只在重测原版或重建资产时使用。请使用自己持有的资料。脚本从所在工程查找资源，因此要调用 **工作副本内** 的脚本。默认输出位于工作副本，原始观测目录放在副本外。
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
+B=.work/battle/tools/battle
+OBS="$PWD/.work/observations"
+mkdir -p "$OBS"
+```
+
+设置环境变量 `SOURCE` 指向自己的源资料目录，`CORE` 指向本地 Snes9x libretro 动态库。原版实测需要 macOS、C 编译器和与[观测器](tools/battle/replay.py)匹配的内核。只做离线查看或运行快速检查时无需准备这些资料。
+
+| 用途 | 输入 |
+| --- | --- |
+| 原版观测 | 无头 4 MiB 原版 `*.sfc`、`06*.csv` 输入回放序列及 `FE4-01-*.zip` 到 `FE4-06-*.zip` 拆帧资料 |
+| 人物及配装构建 | 原版与拆帧资料，另备 `FE4-TS30-Mounted-Magic*.zip`、`FE4-Battle-ROM-Evidence*.xlsx` 和 `FE4-TS30-Pairing-Checks*.xlsx` |
+| 武器造型 | 游戏的 `content/fe4.prologue.json`，无需 ROM |
+
+原版 SHA-256 为 `d942514647a0249fbb827a0e292d0fcf8df7fef2b74fbcc31376c70f7d112df1`。内核 SHA-256 为 `f8176c8eb3df1a3bf7a537413e16f13d812227af4bfc8107f7868e427330293a`。不同版本的资料使用不同观测目录，避免混用旧缓存。
+
+### 只采集关键对照
+
+```sh
+python3 "$B/camera_survey.py" "$SOURCE" "$CORE" "$OBS/controls" --controls
+python3 "$B/camera_matrix.py" "$SOURCE" "$OBS/controls" "$OBS/check" \
+  --controls --check-all-pixels --reference "$OBS/reference"
+```
+
+两步都保留 `--controls`，省略后会进入大规模总册流程。第一步只记录原版，第二步将同样的战斗条件交给 Godot 独立演出。`--check-all-pixels` 校验原版画面缓存摘要。对照通过后才写入指定的参考目录。可在 `$OBS/check.errors.json` 定位差异。
+
+### 生成离线逐帧对照
+
+```sh
+python3 "$B/camera_changes.py" "$SOURCE" "$CORE" "$BEFORE" "$OBS/changes.zip" \
+  --cache "$OBS/controls"
+python3 "$B/camera_playback.py" "$SOURCE" "$CORE" "$OBS/counter.zip" N05343 --counter \
+  --cache "$OBS/controls"
+```
+
+- [三栏回放](tools/battle/camera_changes.py)中的 `BEFORE` 是较早的游戏工程根目录，需要带有 `tools/battle/camera_review.gd`。例如用 [ff9b504](https://github.com/aca952015/fe4-hd/commit/ff9b504) 作旧版。新版取当前工作副本。脚本分别渲染两版，校验新版与原版的 6 场连击，再生成离线 HTML 和逐帧 CSV。浏览器可跳到首次偏差或最大偏差帧。
+- [双栏回放](tools/battle/camera_playback.py)支持镜头 C、时序 T 和条件 N 编号，`--counter` 为选中的条件补充反击对照。未命中的缓存会单独采集。解压后用支持 WebP 和 DecompressionStream 的浏览器打开 HTML。画面包含闪光。
+
+### 资源构建及其他工具
+
+```sh
+python3 "$B/build_figures.py" "$SOURCE"
+python3 "$B/build_checks.py" "$SOURCE"
+python3 "$B/build_weapons.py"
+```
+
+也可直接从工具仓库运行 `python3 tools/battle/build_weapons.py --content ../fe4-hd/content/fe4.prologue.json --out .work/weapons.json`。
+
+| 功能 | 工具 |
+| --- | --- |
+| 观测、测量及压缩动作轨迹 | [capture.py](tools/battle/capture.py)、[build_motion.py](tools/battle/build_motion.py)、[observe.c](tools/battle/observe.c) |
+| 魔法分层、时钟和切景 | [capture_magic.py](tools/battle/capture_magic.py)、[build_magic.py](tools/battle/build_magic.py)、[verify_camera.py](tools/battle/verify_camera.py)、[build_cuts.py](tools/battle/build_cuts.py) |
+| 命中、信号、人物像素、地形和动作衔接 | [verify 系列](tools/battle/)、[Godot 专项测试](tests/) |
+| 镜头总册、反击三方对照与校验 | [camera_book.py](tools/battle/camera_book.py)、[camera_range.py](tools/battle/camera_range.py)、[verify_camera_book.py](tools/battle/verify_camera_book.py) |
+
+各 Python 命令可加 `--help`。动作库采集与镜头对照使用不同的缓存格式。仅做小样本环境检查时，使用 `capture.py "$SOURCE" "$CORE" "$OBS/probe" --probe --workers 1`。完整动作库重建和专题测量见[配套版本说明](https://github.com/aca952015/fe4-hd/blob/1df0cf7af60591ae93db98a8efc5371eea8bff6f/docs/ROM_BATTLE.md#可选的离线重建)。
+
+本仓库只提交工具代码、模板、测试和关键对照摘要。工作副本、原版镜像、拆帧资料、模拟器、画面缓存及打包文件留在本地。

@@ -1,0 +1,19 @@
+{
+  "cases": 48,
+  "commands": 78,
+  "native": 15009,
+  "hd": 15009,
+  "play": 14891,
+  "compared": 15009,
+  "cuts": 0,
+  "holds": 0,
+  "defeat": 2,
+  "area": 0,
+  "shots": 40,
+  "variants": 43,
+  "failed": 0,
+  "sha256": "3f6ec603c23677282b2258dc9d66a57fdad7fa0bc093f24275476240e17ad053",
+  "bytes": 9463,
+  "references": "251bb52a00a97e78accaabeb4a47e8c099b0467df9faf1d2c7ba89a2b6907086",
+  "samples": 48
+}

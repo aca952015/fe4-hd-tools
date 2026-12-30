@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FE4-HD · 连击镜头校正</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f1820;color:#f0ece1;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1490px;margin:auto;padding:22px clamp(13px,3.5vw,56px) 32px}h1,h2,p,figure{margin:0}header,.row,figcaption,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:14px}header>div:first-child{font-size:14px;letter-spacing:.17em;color:#d4b780}h1{font-weight:500;font-size:clamp(22px,2.4vw,33px);letter-spacing:.075em;color:#f4f0e6}small,.dim,footer{font-size:13px;color:#aec0cc}strong{color:#70e2b8;font-weight:560}button,select{color:inherit;font:inherit;cursor:pointer;min-height:34px;border-radius:5px;background:#192b38;border:1px solid #385061;padding:5px 11px;white-space:nowrap}button:hover,select:hover{border-color:#a1c0cf}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f6d9a0;outline-offset:3px}button:disabled{cursor:progress}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:18px}nav button{text-align:left;padding:9px;font-size:14px}nav b{font:13px monospace;display:inline-block;padding-right:7px;color:#bdcbd6}nav button[aria-pressed=true],#play{background:#e6ca93;color:#101d27;border-color:#e6ca93}nav button[aria-pressed=true] b{color:#624819}h2{font-size:19px;letter-spacing:.05em;font-weight:560}.row{gap:9px}.info{margin:5px 0 15px;color:#c2d2db;min-height:24px}.stage{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}figure{min-width:0;border:1px solid #3b4e5c;background:#14232e;border-radius:8px;overflow:hidden}figure div,figcaption{padding:7px 10px}figure div{font:13px/1.6 ui-monospace,monospace;color:#cddbe3;white-space:pre-wrap}figcaption b{font-weight:540}figcaption span{font-size:13px}figure:nth-child(2) figcaption,.amber{color:#f4a37f}figure:nth-child(3) figcaption{color:#70e2b8}canvas{display:block;width:100%}.stage canvas{image-rendering:pixelated;aspect-ratio:16 / 7}.control{margin:14px 0;background:#14232e;border:1px solid #2d4454;border-radius:9px;padding:12px 15px}#frame{font-size:18px;letter-spacing:.02em}#nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.axis{margin-top:10px;position:relative}#graph{height:106px;cursor:pointer;touch-action:pan-y}#seek{width:100%;accent-color:#f1cf95;margin:0;cursor:pointer}.legend{display:flex;gap:13px;align-items:center;flex-wrap:wrap;font-size:13px}#events{display:flex;gap:6px;flex-wrap:wrap}#events button{font-size:13px;padding:4px 8px;min-height:30px}#events button:nth-child(-n+2){border-color:#b18363;color:#ffd4ae}footer{margin-top:14px;align-items:start}#msg{color:#f6cf98}.note{max-width:880px}#stamp{margin-left:auto}#err{display:none;color:#ffad96}code{font-family:ui-monospace,monospace}#ending{font-size:13px}@media(max-width:1040px){nav{grid-template-columns:repeat(3,1fr)}figure div{font-size:12px;padding:6px}.stage{gap:5px}figcaption{gap:1px;font-size:13px;padding:5px}}@media(max-width:740px){main{padding-top:12px}.stage{grid-template-columns:1fr 1fr}.stage figure:first-child{grid-column:1/-1;width:calc(50% - 2px);margin:0 auto}.stage figure div{font-size:11px;white-space:normal}nav{gap:4px}nav button{padding:5px 4px;font-size:12px}nav b{padding-right:3px;font-size:11px}header{gap:4px}.row{gap:5px}.control{padding:9px;margin-top:9px}#nav button,#nav select{padding:2px 9px;font-size:13px}#graph{height:88px}.info,.dim{font-size:13px}.info{margin-bottom:7px}h2{font-size:17px}#stamp{margin-left:0}.row .legend{gap:8px}#events button{font-size:12px}}
+</style>
+<main>
+<header><div>FE4-HD　/　BATTLE CAMERA<h1>连击镜头校正</h1></div><div class="dim">6 场逐帧回放　·　原版 __TOTAL__ 帧　·　<strong>新版镜头与人物坐标全程吻合</strong></div></header>
+<nav id="menu" aria-label="镜头样例"></nav>
+<div class="row"><h2 id="heading">正在读取画面</h2><div id="diff"></div></div>
+<div class="info" id="explain"></div>
+<section class="stage">
+<figure><figcaption><b>原版 ROM</b><span id="n0"></span></figcaption><canvas aria-label="原版画面" id="c0" width="256" height="112"></canvas><div id="m0"></div></figure>
+<figure><figcaption><b>HD 旧版</b><span id="n1"></span></figcaption><canvas aria-label="旧版画面" id="c1" width="256" height="112"></canvas><div id="m1"></div></figure>
+<figure><figcaption><b>HD 新版</b><span id="n2"></span></figcaption><canvas aria-label="新版画面" id="c2" width="256" height="112"></canvas><div id="m2"></div></figure>
+</section>
+<section class="control">
+<div class="row">
+<div id="nav"><button id="play" disabled>播放</button><button id="back" aria-label="上一帧">−1 帧</button><button id="forth" aria-label="下一帧">+1 帧</button><button id="restart">回开头</button>
+<select id="rate" aria-label="回放速度"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></div>
+<div id="frame"></div><div class="legend"><span>镜头 X</span><strong>原版与新版</strong><span class="amber">旧版</span></div></div>
+<div class="axis"><canvas id="graph" width="1240" height="132" aria-label="镜头横坐标曲线"></canvas><input id="seek" type="range" aria-label="逐帧定位" value="0" min="0" max="1"></div>
+<div class="row"><div id="events"></div><span id="ending"></span></div>
+</section>
+<div id="err"></div>
+<footer><div class="note">从第一条攻击指令开始，帧号由 0 起算。三栏按同一时点播放，先结束的一栏单独标出。横坐标以原版 256 列视野计，角色可以在画外。HD 背景和特效保留项目画风。<br>空格播放或暂停，方向键逐帧查看。包含闪光，默认暂停。<br><code id="key"></code></div><span id="stamp">NTSC　60.0988 帧 / 秒</span></footer>
+</main>
+<script>
+const entries=__CASES__;
+const pix=__PIX__;
+const $=id=>document.getElementById(id);
+let active=null,index=0,t=0,last=0,start=0,request=0,playing=false,atlas=[],cells;
+const number=n=>String(n).padStart(2,'0');
+const hold=()=>{playing=false;cancelAnimationFrame(request);$('play').textContent='播放'};
+function locate(n){hold();draw(n)}
+function curve(){
+ const g=$('graph').getContext('2d'),w=g.canvas.width,h=g.canvas.height,px=n=>n*w/last,y=a=>(205-a)*(h-10)/154+5;
+ g.clearRect(0,0,w,h);
+ for(const pos of [64,128,192]){
+  g.strokeStyle='#314550';g.lineWidth=1;g.beginPath();g.moveTo(0,y(pos));g.lineTo(w,y(pos));g.stroke()
+ }
+ for(const [k,color] of [[1,'#f4a37f'],[0,'#70e2b8']]){
+  g.strokeStyle=color;g.lineWidth=3;g.beginPath();
+  for(let i=0;i<active.lengths[k];i++){
+   const a=active.values[k][i][2];if(!i)g.moveTo(px(i),y(a));else g.lineTo(px(i),y(a))
+  }g.stroke()
+ }
+ g.fillStyle='#f1cf95';g.fillRect(Math.max(0,Math.min(w-2,px(t)-1)),0,2,h);
+ for(const [k,color]of [[1,'#f4a37f'],[0,'#70e2b8']]){
+  const a=active.values[k][t][2];if(a===null)continue;g.fillStyle=color;g.beginPath();g.arc(px(t),y(a),5,0,Math.PI*2);g.fill()
+ }
+}
+function draw(n){
+ if(!active)return;t=Math.round(Math.max(0,Math.min(last,n)));$('seek').value=t;
+ $('frame').textContent='第 '+t+' 帧　/　'+last;
+ for(let k=0;k<3;k++){
+  const g=$('c'+k).getContext('2d');g.imageSmoothingEnabled=false;
+  const p=active.values[k][t];
+  $('n'+k).textContent=active.lengths[k]+' 帧';
+  if(p[0]===null){
+   g.fillStyle='#101d27';g.fillRect(0,0,256,112);g.fillStyle='#adbdc7';g.font='13px sans-serif';g.textAlign='center';g.fillText('已结束',128,60);
+   $('m'+k).textContent='—';continue
+  }
+  const b=pix.size,per=pix.width/b,cap=per**2,id=active.frames[k===2?1:0][t];
+  for(let yy=0;yy<112;yy+=b)for(let xx=0;xx<256;xx+=b){
+   const i=3*(id*512*112/b/b+yy/b*512/b+(xx+(k?256:0))/b),v=cells[i]|cells[i+1]<<8|cells[i+2]<<16,r=v%cap;
+   g.drawImage(atlas[Math.floor(v/cap)],(r%per)*b,Math.floor(r/per)*b,b,b,xx,yy,b,b)
+  }
+  $('m'+k).textContent='镜头 '+p[2]+'　左 '+p[0]+'　右 '+p[1]
+ }
+ const peak=active.peak[2],before=active.values[1][t][2],origin=active.values[0][t][2];
+ $('diff').textContent=(peak?'旧版镜头最多偏移 '+peak+' 列':'旧版镜头未偏移，人物最多偏移 '+Math.max(...active.peak)+' 列')+'　·　新版 0 列';
+ $('ending').textContent=before===null||origin===null?'已超出共同播放区间':'本帧旧版镜头偏差 '+Math.abs(origin-before)+' 列';
+ curve()
+}
+function choose(i){
+ hold();index=i;active=entries[i];last=Math.max(...active.lengths)-1;$('seek').max=last;
+ [...$('menu').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j?'true':'false'));
+ $('heading').textContent=active.d+' 格　'+active.hand+'侧先手　·　'+active.gear.join('  对  ');
+ $('explain').textContent=active.caption;
+ $('key').textContent=active.key;
+ $('events').replaceChildren();
+ const buttons=[...active.events];
+ if(active.jumps[1]!==null)buttons.unshift([active.jumps[1],active.peak[2]?'镜头最大差异':'人物最大差异']);
+ if(active.jumps[0]!==null)buttons.unshift([active.jumps[0],'最早差异']);
+ for(const [tick,label]of buttons){
+  const b=document.createElement('button');b.textContent=label+' '+tick;b.onclick=()=>locate(tick);$('events').append(b)
+ }
+ locate(active.jumps[1]??active.jumps[0]??0)
+}
+function toggle(){
+ if(!active)return;if(playing){hold();return}if(t===last)draw(0);playing=true;
+ $('play').textContent='暂停';const step=60.0988*Number($('rate').value)/1000;start=performance.now()-t/step;
+ function show(now){if(!playing)return;const n=Math.floor((now-start)*step);if(n>t)draw(n);if(n>=last){hold();return}request=requestAnimationFrame(show)}
+ request=requestAnimationFrame(show)
+}
+async function init(){
+ const a=Uint8Array.from(atob(pix.map),c=>c.charCodeAt(0)),stream=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate'));
+ cells=new Uint8Array(await new Response(stream).arrayBuffer());
+ atlas=await Promise.all(pix.tex.map(src=>new Promise((ok,fail)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=fail;im.src='data:image/webp;base64,'+src})));
+ entries.forEach((r,i)=>{const b=document.createElement('button'),q=document.createElement('b');q.textContent=number(i+1);b.append(q,r.title);b.onclick=()=>choose(i);$('menu').append(b)});
+ $('play').disabled=false;$('play').onclick=toggle;
+ $('back').onclick=()=>locate(t-1);$('forth').onclick=()=>locate(t+1);$('restart').onclick=()=>locate(0);
+ $('rate').onchange=()=>{if(playing){hold();toggle()}};
+ $('seek').oninput=e=>locate(+e.target.value);
+ $('graph').onclick=e=>locate(last*e.offsetX/e.target.clientWidth);
+ document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();locate(t+(e.key==='ArrowLeft'?-1:1))}
+  else if(e.code==='Space'){e.preventDefault();toggle()}
+ });
+ choose(entries.reduce((best,r,i)=>r.peak[2]>entries[best].peak[2]?i:best,0))
+}
+init().catch(e=>{$('err').style.display='block';$('err').textContent='画面读取失败。请完整解压，用近期版本的浏览器打开。'+e;console.error(e)});
+</script>
+</html>
