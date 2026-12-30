@@ -34,7 +34,8 @@ def prepare(game, destination):
         ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", ".godot", "bgm", "*.sfc", "*.smc")
         for name in ("src", "content", "scenes", "hd_data", "validation"):
             shutil.copytree(game/name, target/name, ignore=ignore)
-        for name in ("tools", "tests", "validation"):
+        # The field scripts extend campaign-only tests absent from this preview.
+        for name in ("tools/battle", "tools/map_tiles", "tests", "validation/battle"):
             shutil.copytree(ROOT/name, target/name, dirs_exist_ok=True, ignore=ignore)
         shutil.copyfile(game/"tests/test_saga.gd", target/"tests/test_saga.gd")
         # Keep the preview's user:// and default scene separate from the campaign.

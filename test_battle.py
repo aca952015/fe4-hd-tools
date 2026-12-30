@@ -33,6 +33,7 @@ class ProjectTests(unittest.TestCase):
         self.assertIn("res://tools/battle/preview.tscn", project)
         self.assertIn('config/name="FE4-HD Battle Tools"', project)
         self.assertFalse((self.dest/"tools/battle/outdated.gd").exists())
+        self.assertFalse((self.dest/"tools/field").exists())
         self.assertFalse((self.dest/"hd_data/audio/bgm").exists())
         for path in ("tools/battle/observe.c", "tests/test_camera_matrix.gd",
                      "validation/battle/camera_controls.json"):

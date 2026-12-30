@@ -30,6 +30,8 @@ Thumbs.db
 *.wav
 *.ogg
 *.png
+*.jpg
+*.jpeg
 *.webp
 *.bin
 !validation/battle/camera_controls.bin
