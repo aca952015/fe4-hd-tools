@@ -25,7 +25,7 @@ def load(path):
 
 def capture(game, godot, dest, video_mode, script="capture"):
     if not (game / "tests/campaign_input.gd").is_file() or not (game / "project.godot").is_file():
-        raise ValueError(f"Missing FE4-HD project at {game}. Use --game with c2281a3 or newer.")
+        raise ValueError(f"Missing FE4-HD project at {game}. Use --game with a complete fe4-hd main checkout.")
     flags = ["--windowed", "--resolution", "1280x720", "--disable-vsync"] if video_mode else ["--headless"]
     command = [godot, "--path", str(game), *flags, "--fixed-fps", "60", "--audio-driver", "Dummy",
                "--quit-after", "6000", "--script", str(ROOT / "tools/field" / (script + ".gd"))]
@@ -95,7 +95,7 @@ def run(args, scratch):
     if problems:
         print("Outside limits:", ", ".join(problems))
         return 1
-    print("Strict motion check passed." if args.strict else "Within c2281a3 motion limits.")
+    print("Strict motion check passed." if args.strict else "Within 0e9d875 motion limits.")
     return 0
 
 

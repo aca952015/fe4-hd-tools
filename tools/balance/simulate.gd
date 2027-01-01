@@ -49,7 +49,12 @@ func run(job: Dictionary) -> bool:
 	if not game.configure(game.library.board(0)):
 		return false
 	var mode := Game.STANDARD if job.mode == "standard" else Game.EXTENDED
-	var revision := Game.ExtendedMode.BLOOD_ACCESS if job.mode == "prior" else Game.ExtendedMode.VERSION
+	var revision := Game.ExtendedMode.VERSION
+	if job.mode == "prior":
+		revision = Game.ExtendedMode.BLOOD_ACCESS
+	elif job.mode == "rev3":
+		# The archived 660 orders predate the difficulty sliders.
+		revision = Game.ExtendedMode.TOUGHER_ENEMIES
 	game.start(mode, revision)
 	var results := []
 	for chapter in job.chapters:
@@ -63,6 +68,7 @@ func run(job: Dictionary) -> bool:
 		if job.has("records"):
 			for order in job.records[chapter]:
 				if not game.dispatch(order):
+					push_error("Chapter %d order %d rejected (rules %d)" % [chapter, game.s.record.size()+1, revision])
 					return false
 		elif chapter == 0:
 			if not Prologue.new().play(game, job.id, job.candidates, job.protect, job.weapon):

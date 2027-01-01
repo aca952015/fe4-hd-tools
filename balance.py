@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "tools/balance/simulate.gd"
-MODES = ("extended", "prior", "standard")
+MODES = ("extended", "prior", "rev3", "standard")
 VERSION = "fe4-hd.balance.1"
 
 
@@ -59,7 +59,7 @@ def replay(game, godot, trial):
 def check(game, godot):
     folder = game / "validation/extended/rev3"
     records = [json.loads((folder / f"ch{c:02}.json").read_text(encoding="utf-8")) for c in range(2)]
-    pages = simulate(game, godot, {"mode": "extended", "chapters": 2, "id": 0, "records": records})
+    pages = simulate(game, godot, {"mode": "rev3", "chapters": 2, "id": 0, "records": records})
     for n, (count, turn, party, villages) in enumerate([(206, 18, 10, 5), (454, 32, 15, 3)]):
         p = pages[n]
         if (p["orders"] != records[n] or len(p["orders"]) != count or p["turn"] != turn

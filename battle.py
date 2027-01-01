@@ -27,7 +27,7 @@ def prepare(game, destination):
     missing = [name for name in necessary if not (game/name).is_file()]
     if missing:
         raise ValueError(f"Missing {', '.join(missing)} in {game}. "
-                         "Use --game with fe4-hd at 1df0cf7 or a compatible revision.")
+                         "Use --game with a complete fe4-hd main checkout.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as temp:
         target = Path(temp)/"project"

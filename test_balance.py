@@ -35,6 +35,18 @@ class BalanceTest(unittest.TestCase):
         self.assertEqual(pages[0]["status"], "lost")
         self.assertFalse(roots[0].exists())
 
+    def test_archived_route_selects_recorded_revision(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "validation/extended/rev3"
+            folder.mkdir(parents=True)
+            for name in ("ch00", "ch01"):
+                (folder / (name + ".json")).write_text("[]")
+            with patch("balance.simulate", side_effect=RuntimeError("pause")) as run:
+                with self.assertRaisesRegex(RuntimeError, "pause"):
+                    balance.check(root, "godot")
+                self.assertEqual(run.call_args.args[2]["mode"], "rev3")
+
     def test_missing_chapter_and_engine_diagnostics(self):
         payload = "BALANCE " + json.dumps([result("won", 18)])
         for output in [payload, "SCRIPT ERROR: failed\n" + payload, "", payload + "\n" + payload]:

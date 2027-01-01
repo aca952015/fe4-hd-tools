@@ -2,17 +2,23 @@
 
 | 用途 | 从仓库根目录运行 | 说明 |
 | --- | --- | --- |
+| 配音验收 | `python3 voice.py check` | [录音清单、角色替代、发布包、增量复核和峰值](tools/voice/README.md) |
+| 同行战斗 | `python3 relay.py check` | [协防、反击、经验与八组实机画面导出](tools/relay/README.md) |
+| 手柄通关 | `python3 ai_pad.py check --smoke` | [扩展规则第 3 版，15 章手柄路线和检查点](tools/ai_pad/README.md) |
+| 仓库维护 | `python3 history.py --help` | [从完整备份生成瘦身后的 main 包与提交号对照表](tools/history/README.md) |
 | 肖像图集 | `python3 portraits.py check` | [核对头像、立绘、出场编号和发布包](#肖像图集) |
 | 成长率 | `python3 growth.py check` | [个人成长、圣血、换代与全部升级抽数](tools/growth/README.md) |
 | 难度模拟 | `python3 balance.py check` | [序章与第一章通关对照、站位策略、逐局重放](tools/balance/README.md) |
 | 序章地图演出 | `python3 field.py check` | [艾婷被掳、两批援军、敌我回血预览及原版重新采集](tools/field/README.md) |
 | 战斗镜头 | `python3 battle.py check` | [48 场战斗、资源构建与独立查看器](#战斗工具) |
 
-五项检查默认使用同级目录的 `fe4-hd`，难度模拟需要包含 `validation/extended/rev3` 的版本，无需本地 ROM。仅测试工具本身可运行 `python3 -m unittest -v test_balance test_field test_battle test_growth test_portraits`。
+运行检查使用 Python 3.9 以上版本和 Godot 4.8，默认读取同级目录的 `fe4-hd`。快速检查无需 ROM。手柄路线需要有完整历史的游戏仓库，难度模拟需要 `validation/extended/rev3`。仅测试工具本身可运行 `python3 -m unittest discover -v`。
+
+历史清理保留了当前游戏工程。下文链接指向对应的提交记录，旧版本已被替换的部分素材仅在清理前备份中保留。需要完整素材时，请用游戏仓库当前的 `main` 或清理前的完整副本。
 
 ## 肖像图集
 
-使用 Python 3.9 或更高版本和 Godot 4.8，配套游戏版本为 [ccacca3](https://github.com/aca952015/fe4-hd/commit/ccacca35e7acc211b750f7b5f21bc44a80933e8b) 或更新的兼容版本。
+使用 Python 3.9 或更高版本和 Godot 4.8，配套使用当前 [游戏工程](https://github.com/aca952015/fe4-hd/tree/main)。
 
 ```sh
 python3 portraits.py check
@@ -23,7 +29,7 @@ python3 portraits.py --game ../fe4-hd check --pack /path/to/fe4-hd.zip --pack /p
 
 `--pack` 可重复指定已构建的游戏发布包。每个包在空目录下独立启动，校验值必须与工程一致。Godot 不在 PATH 中时可在 `check` 后加 `--godot /path/to/godot`。工具只打印结果，保留原工程和存档。
 
-| 输出项 | ccacca3 的值 | 含义 |
+| 输出项 | 验收参考值 | 含义 |
 | --- | ---: | --- |
 | `main` | 688 | 正传 344 套独立头像和半身像 |
 | `side` | 48 | 外传 24 套独立头像和半身像 |
@@ -34,7 +40,7 @@ python3 portraits.py --game ../fe4-hd check --pack /path/to/fe4-hd.zip --pack /p
 
 ## 战斗工具
 
-用于原版战斗观测、人物和武器资源构建、镜头对照、逐帧导出及独立查看器打包。[游戏工程](https://github.com/aca952015/fe4-hd)提供 Godot 运行代码和美术资源。已验证 [1df0cf7](https://github.com/aca952015/fe4-hd/commit/1df0cf7af60591ae93db98a8efc5371eea8bff6f) 的旧图集和 [ccacca3](https://github.com/aca952015/fe4-hd/commit/ccacca35e7acc211b750f7b5f21bc44a80933e8b) 的重绘图集。
+用于原版战斗观测、人物和武器资源构建、镜头对照、逐帧导出及独立查看器打包。[游戏工程](https://github.com/aca952015/fe4-hd)提供 Godot 运行代码和美术资源。已验证 [8d491ff](https://github.com/aca952015/fe4-hd/commit/8d491ff2898b1898c4329289f6e64439db4787d6) 的旧图集和 [5a95a6c](https://github.com/aca952015/fe4-hd/commit/5a95a6c491aed499c67942df4d1a49abb249b1ba) 的重绘图集。
 
 ## 快速检查
 
@@ -123,7 +129,7 @@ python3 "$B/camera_playback.py" "$SOURCE" "$CORE" "$OBS/counter.zip" N05343 --co
   --cache "$OBS/controls"
 ```
 
-- [三栏回放](tools/battle/camera_changes.py)中的 `BEFORE` 是较早的游戏工程根目录，需要带有 `tools/battle/camera_review.gd`。例如用 [ff9b504](https://github.com/aca952015/fe4-hd/commit/ff9b504) 作旧版。新版取当前工作副本。脚本分别渲染两版，校验新版与原版的 6 场连击，再生成离线 HTML 和逐帧 CSV。浏览器可跳到首次偏差或最大偏差帧。
+- [三栏回放](tools/battle/camera_changes.py)中的 `BEFORE` 是较早的游戏工程根目录，需要带有 `tools/battle/camera_review.gd`。可使用清理前的完整副本，旧代码见 [f376063](https://github.com/aca952015/fe4-hd/commit/f376063)。新版取当前工作副本。脚本分别渲染两版，校验新版与原版的 6 场连击，再生成离线 HTML 和逐帧 CSV。浏览器可跳到首次偏差或最大偏差帧。
 - [双栏回放](tools/battle/camera_playback.py)支持镜头 C、时序 T 和条件 N 编号，`--counter` 为选中的条件补充反击对照。未命中的缓存会单独采集。解压后用支持 WebP 和 DecompressionStream 的浏览器打开 HTML。画面包含闪光。
 
 ### 资源构建及其他工具
@@ -143,6 +149,6 @@ python3 "$B/build_weapons.py"
 | 命中、信号、人物像素、地形和动作衔接 | [verify 系列](tools/battle/)、[Godot 专项测试](tests/) |
 | 镜头总册、反击三方对照与校验 | [camera_book.py](tools/battle/camera_book.py)、[camera_range.py](tools/battle/camera_range.py)、[verify_camera_book.py](tools/battle/verify_camera_book.py) |
 
-各 Python 命令可加 `--help`。动作库采集与镜头对照使用不同的缓存格式。仅做小样本环境检查时，使用 `capture.py "$SOURCE" "$CORE" "$OBS/probe" --probe --workers 1`。完整动作库重建和专题测量见[配套版本说明](https://github.com/aca952015/fe4-hd/blob/1df0cf7af60591ae93db98a8efc5371eea8bff6f/docs/ROM_BATTLE.md#可选的离线重建)。
+各 Python 命令可加 `--help`。动作库采集与镜头对照使用不同的缓存格式。仅做小样本环境检查时，使用 `capture.py "$SOURCE" "$CORE" "$OBS/probe" --probe --workers 1`。完整动作库重建和专题测量见[配套版本说明](https://github.com/aca952015/fe4-hd/blob/8d491ff2898b1898c4329289f6e64439db4787d6/docs/ROM_BATTLE.md#可选的离线重建)。
 
 本仓库只提交工具代码、模板、测试和关键对照摘要。工作副本、原版镜像、拆帧资料、模拟器、画面缓存及打包文件留在本地。

@@ -35,3 +35,10 @@ Thumbs.db
 *.webp
 *.bin
 !validation/battle/camera_controls.bin
+# Audited controller fixtures, plus private local checks and builds
+!tools/ai_pad/route/??.zip
+*.pck
+*.pcm
+*.bundle
+*.safetensors
+.env/

@@ -164,7 +164,7 @@ def summarize(report):
     print("Camera, pose and orientation require separate visual review.")
 
 
-# Measured on c2281a3. A closer result may pass, but departing later, losing
+# Measured on 0e9d875. A closer result may pass, but departing later, losing
 # a participant, a new error on the bridge, etc. must not be hidden by a mean.
 # Maximum (position error in sixteenths, early arrival in ticks, changed samples).
 LIMITS = {
