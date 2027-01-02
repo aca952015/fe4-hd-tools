@@ -68,12 +68,15 @@ def environment(code, data):
 
 
 class Replay:
-    def __init__(self, source, core, observer, cold=False, *, options=environment):
+    def __init__(self, source, core, observer, cold=False, *, options=environment, game=ROOT):
         self.rom = one(source, "*.sfc").read_bytes()
         if hashlib.sha256(self.rom).hexdigest() != ORIGINAL:
             raise ValueError("Unexpected cartridge")
         if hashlib.sha256(core.read_bytes()).hexdigest() != CORE_SHA256:
             raise ValueError("The battle observer requires the reference core build")
+        self.items = json.loads((game/"content/fe4.prologue.json").read_text(encoding="utf-8"))["items"]
+        # The original combat log uses $FFFF for an empty weapon slot.
+        self.items["65535"] = {"weapon_type": 65535, "min_range": 0, "max_range": 0}
         self.lib = lib = C.CDLL(str(core))
         self.keys = 0
         self.callbacks = {
@@ -94,9 +97,6 @@ class Replay:
         lib.retro_serialize.argtypes = lib.retro_unserialize.argtypes = [c_void_p, c_size_t]
         lib.retro_serialize.restype = lib.retro_unserialize.restype = c_bool
         self.buffer = C.create_string_buffer(self.rom)
-        self.items = json.loads((ROOT/"content/fe4.prologue.json").read_text())["items"]
-        # The original combat log uses $FFFF for an empty weapon slot.
-        self.items["65535"] = {"weapon_type": 65535, "min_range": 0, "max_range": 0}
         self.load()
         if not cold:
             # Recreate the prologue from inputs. No save files are read or written.
@@ -129,6 +129,9 @@ class Replay:
         self.lib.retro_deinit()
 
     def load(self):
+        # Number of controller steps since the cartridge was (re)loaded.
+        # A core can issue two video callbacks during one boot step.
+        self.input_tick = 0
         game = Game(b"fe4.sfc", C.cast(self.buffer, c_void_p), len(self.rom), None)
         if not self.lib.retro_load_game(C.byref(game)):
             raise RuntimeError("Cannot load the reference cartridge")
@@ -142,6 +145,7 @@ class Replay:
     def run(self, count=1, key=None):
         self.keys = 1 << "BYTSudlrAXLR".index(key) if key else 0
         for _ in range(count):
+            self.input_tick += 1
             self.lib.retro_run()
 
     def play(self, buttons, leg, limit):

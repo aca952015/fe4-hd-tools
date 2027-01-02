@@ -20,8 +20,10 @@ ATTACK = ("normal", "crit", "crit2", "msword")
 
 
 class Observer:
-    def __init__(self, core):
+    def __init__(self, core, on_frame=None):
         self.core = core
+        self.on_frame = on_frame
+        self.submitted = None
         self.scenes = []
         self.current = None
         self.entry = 0
@@ -51,6 +53,7 @@ class Observer:
         core = self.core
         for _ in range(count):
             row, markers = core.sample(True, key)
+            shown, self.submitted = self.submitted, row
             if self.current:
                 # The preceding list has now been sent to the display.
                 self.hashes["sprites"].update(characters(core))
@@ -80,10 +83,14 @@ class Observer:
                 if scene["pause"] < 0:
                     scene["pause"] = tick
                 row = self.previous  # Dialogue keeps the last OAM list.
+                self.submitted = row
             self.previous = row
             for obj in row:
                 self.hashes["poses"].update(struct.pack("<BhhB", *(obj or (255, 0, 0, 0))))
-            self.hashes["hp"].update(bytes((core.word(0xd55, 1), core.word(0xd63, 1))))
+            hp = (core.word(0xd55, 1), core.word(0xd63, 1))
+            self.hashes["hp"].update(bytes(hp))
+            if self.on_frame:
+                self.on_frame(len(self.scenes), tick, shown, row, markers, hp)
             for side in (0, 1):
                 self.hashes["palettes"].update(struct.pack("<15H", *core.body_palette(side)))
             scene["ticks"] += 1
@@ -91,8 +98,8 @@ class Observer:
                 self.last = True
 
 
-def observe(core, source, cold):
-    trace = Observer(core)
+def observe(core, source, cold, on_frame=None):
+    trace = Observer(core, on_frame)
     core.watch.consume()
     if cold:
         core.third_turn(trace.advance)

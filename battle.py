@@ -1,9 +1,11 @@
-"""Stage an isolated Godot project or check camera controls and the viewer."""
+"""Stage a viewer, check its controls or record prologue battles from a local ROM."""
 import argparse
 from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+
+from tools.battle import rom_replay
 
 ROOT = Path(__file__).resolve().parent
 CONTROL = "res://tests/test_camera_matrix.gd"
@@ -77,14 +79,17 @@ def main():
     test.add_argument("--godot", default="godot")
     stage = commands.add_parser("prepare", help="create a project for building and previewing")
     stage.add_argument("destination", type=Path)
+    rom_replay.add_parser(commands)
     args = parser.parse_args()
     try:
         if args.command == "check":
             check(args.game, args.godot)
+        elif args.command == "replay":
+            rom_replay.run(args)
         else:
             prepare(args.game, args.destination)
             print("Prepared", args.destination.resolve())
-    except (OSError, ValueError, RuntimeError) as error:
+    except (OSError, ValueError, RuntimeError, ImportError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
 
 

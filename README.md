@@ -11,6 +11,7 @@
 | 难度模拟 | `python3 balance.py check` | [序章与第一章通关对照、站位策略、逐局重放](tools/balance/README.md) |
 | 序章地图演出 | `python3 field.py check` | [艾婷被掳、两批援军、敌我回血预览及原版重新采集](tools/field/README.md) |
 | 战斗镜头 | `python3 battle.py check` | [48 场战斗、资源构建与独立查看器](#战斗工具) |
+| ROM 战斗回放 | `python3 battle.py replay --help` | [序章十场实录、逐帧 PNG 和 HD 动作核对](#rom-战斗回放) |
 
 运行检查使用 Python 3.9 以上版本和 Godot 4.8，默认读取同级目录的 `fe4-hd`。快速检查无需 ROM。手柄路线需要有完整历史的游戏仓库，难度模拟需要 `validation/extended/rev3`。仅测试工具本身可运行 `python3 -m unittest discover -v`。
 
@@ -58,6 +59,25 @@ python3 battle.py check
 | 反击条件 | 18 | 同人物、地形、首击结果下，比较装备射程不足、射程足够但未反击、实际反击。覆盖龙卷风、两个方向的强雷、投斧、大地之剑和雷电之剑 |
 
 [验证数据](validation/battle/camera_controls.json)和同名二进制文件保存输入、事件与轨迹摘要。比较 15,009 个原版指令帧上的角色横坐标、镜头、地形、出手和反应时点。HD 背景和特效保留项目画风，两场击败演出正常播放时会缩短退场。只检查工具的文件隔离和摘要完整性可运行 `python3 -m unittest -v test_battle`。
+
+## ROM 战斗回放
+
+在工具仓库根目录运行。下面的命令从手柄输入重放第 03 场骑士闪避和第 04 场铁斧命中，输出完整录像和四张关键帧。场次与游戏查看器一致，首击分派为第 0 帧。可选的 `--compare-hd` 调用游戏工程的播放逻辑核对双方动作、坐标、朝向与 HP。
+
+```sh
+python3 battle.py --game ../fe4-hd replay --source "$SOURCE" --core "$CORE" \
+  --scene 3 4 --frame 86 99 101 102 --compare-hd --out .work/axe
+```
+
+- 需要 macOS arm64、C 编译器、Python 3.9 以上版本及 Pillow。设置 `SOURCE` 指向自己的原版 `*.sfc` 与 `06*.csv` 所在目录，`CORE` 指向匹配的 Snes9x libretro 动态库。[原版和内核校验值](#重新观测和构建)在载入前核验。第 01 至 04 场使用 CSV 的 A、B 两段输入，第 05 至 10 场使用内置冷启动按键路线。无需拆帧资料、存档或工作副本。
+- 省略 `--game` 时读取同级 `fe4-hd` 的物品表和 `validation/battle/routes.json`。仅 `--compare-hd` 需要 Godot 4.8，可用 `--godot` 指定程序。MP4 需要含 libx264 的 FFmpeg，可用 `--ffmpeg` 指定。加 `--no-video` 可跳过编码。
+- `--scene` 接受 1 至 10 的一个或多个编号。`--frame` 对所选场次使用相同的帧号，也可改用 `--frames` 保存全部 256×224 PNG。输出目录须为游戏仓库外的新目录。每次只跑所需的输入路线，保留原版完整退场。
+
+`scene-03/rom.mp4` 来自 Snes9x 的视频回调，按 60.0988 帧每秒逐帧播放，最近邻放大四倍，静音。`scene-03/0099.png` 是此场第 99 帧原尺寸画面，对应路线 B 的第 9770 步。原版界面、场景和特效一并保留。
+
+`scene-03/replay.json` 记录卡带、内核与原始 RGB565 画面流的 SHA-256，以及通过基准核对的战斗事件和逐帧数据。每帧的 `route_frame` 从 1 起算，`tick` 从 0 起算。`displayed` 是该帧显示的对象列表，`submitted` 是本帧提交给下一次垂直消隐的列表。前两项依次为右、左角色，后两项为投射物。每个可见对象按动作编号、横坐标、纵坐标和翻转标志排列。`hp` 也按右、左排列。挥空仍可能有 `hit` 时点，实际命中需看 `impact` 和血量变化。
+
+若 ROM 实测与基准不符，程序报错并丢弃临时结果。启用 HD 对比时，`hd_comparison` 单列共同帧数、原版独有的退场帧数与差异帧。发现共同帧差异会保留报告并返回非零状态。该选项核对的是播放数据，武器轮廓和斧光等画面差异需结合关键帧判断。
 
 ## 创建工作副本
 
